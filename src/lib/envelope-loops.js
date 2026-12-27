@@ -38,7 +38,8 @@
      di `COMPACT_REPS_MAX` del motore (envelope_builder.py, PGE #324), che la
      parita' pretende uguale. Il motore costruisce tutti i breakpoint al
      caricamento e oltre il tetto si ferma; qui oltre il tetto il blocco si
-     segnala. */
+     segnala (`_compactError`) e non si espande: il conto si ferma in
+     `computeCycleDurations`, da cui passa chiunque costruisca i cicli. */
   const COMPACT_REPS_MAX = 100000;
 
   function isBreakpoint(item) {
@@ -761,7 +762,9 @@
      NaN che nessuno segnalava. */
   function computeCycleDurations(T, N, dist) {
     const uniform = () => new Array(N).fill(T / N);
-    if (T <= 0 || N < 1) return [];
+    // Oltre il tetto il motore rifiuta il blocco: niente durate, che sarebbero
+    // N numeri allocati per un disegno che non si fa (#220).
+    if (T <= 0 || N < 1 || N > COMPACT_REPS_MAX) return [];
     const type = timeDistError(dist, N)
       ? "linear"
       : (typeof dist === "string" ? dist : (dist && dist.type) || "linear");
@@ -1005,6 +1008,8 @@
     // Lineare (il default) in forma chiusa: computeCycleDurations alloca un
     // array di n_reps durate, e un `n_reps` enorme scritto a mano nel tab Raw
     // non deve bloccare le annotazioni, che prima non calcolavano niente.
+    // Con le altre distribuzioni ci pensa il tetto: oltre, nessuna durata, e
+    // la fine del blocco e' il suo end_time (il motore lo rifiuta comunque).
     const name = dist == null ? "linear"
       : (typeof dist === "string" ? dist : (dist.type !== undefined ? dist.type : "linear"));
     let lastDur;
@@ -1274,7 +1279,9 @@
       const wrap    = item.length > 5 && item[5] === true;
       const blockStart = currentTime;
       const T = Math.max(0, endTime - blockStart);
-      if (T <= 0 || nReps < 1) continue;
+      // Oltre il tetto il blocco non si disegna, come sotto 1: lo dice
+      // envShapeError, e i punti non si allocano (#220).
+      if (T <= 0 || nReps < 1 || nReps > COMPACT_REPS_MAX) continue;
       const cycleDurs = computeCycleDurations(T, nReps, dist);
       const block = {
         index: blocks.length, originalIdx: i,

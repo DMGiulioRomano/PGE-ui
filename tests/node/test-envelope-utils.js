@@ -3384,6 +3384,49 @@ console.log("\n── remapEnvY: il copia/incolla fra parametri, con un dominio 
     eq(R([{ t: 0, v: 1, type: "step" }], 0, 1, 0, 10), [{ t: 0, v: 10, type: "step" }]));
 }
 
+/* ── nessuno costruisce i cicli di un blocco oltre il tetto (#220) ───────────
+   Il motore rifiuta n_reps oltre 100 000 (PGE #324), e l'editor deve dirlo
+   senza espandere: i punti si allocano tutti. Mai un valore oltre 100001. */
+console.log("\n── n_reps oltre il tetto: niente cicli (#220) ──");
+{
+  const E = window.PGEEnv;
+  const PAT = [[0, 0], [100, 1]];
+  const at = E.expandMixed([PAT, 1, 100000]);
+  assert("expandMixed: 100000 ripetizioni si disegnano ancora tutte",
+    at.blocks.length === 1 && at.cycles.length === 100000 && at.points.length === 200000,
+    `${at.blocks.length} blocchi, ${at.cycles.length} cicli, ${at.points.length} punti`);
+  for (const [label, env] of [["nudo", [PAT, 1, 100001]], ["in lista", [[PAT, 1, 100001]]],
+                              ["nel dict", { type: "cubic", points: [[PAT, 1, 100001]] }]]) {
+    const over = E.expandMixed(env), sk = E.envSketch(env);
+    assert(`100001 ${label}: nessun punto, ciclo o blocco, nel disegno e nello schizzo`,
+      over.points.length === 0 && over.cycles.length === 0 && over.blocks.length === 0 &&
+      sk.points.length === 0 && sk.loops === 0 && sk.count === 1,
+      `${over.points.length} punti, ${over.cycles.length} cicli, ${over.blocks.length} blocchi`);
+  }
+  const mixed = E.expandMixed([[0, 0.2], [0.1, 0.4], [PAT, 0.5, 100001], [0.8, 1]]);
+  assert("…e il resto dell'envelope si disegna",
+    eq(mixed.points.map((p) => p.slice(0, 2)), [[0, 0.2], [0.1, 0.4], [0.8, 1]]),
+    `${mixed.points.length} punti`);
+
+  for (const d of ["linear", "exponential", "logarithmic", { type: "geometric", ratio: 0.5 }, "power"]) {
+    const ok = E.computeCycleDurations(1, 100000, d).length;
+    const no = E.computeCycleDurations(1, 100001, d).length;
+    assert(`computeCycleDurations ${JSON.stringify(d)}: 100000 durate al tetto, nessuna oltre`,
+      ok === 100000 && no === 0, `${ok} / ${no}`);
+  }
+
+  /* L'altra strada verso le durate: il commit di qualunque gesto
+     (resugarBPGroups) chiede dove finisce il blocco, e con una distribuzione
+     non lineare le calcolava tutte. Si contano le potenze: una per ciclo. */
+  const items = [[0, 0], [PAT, 0.5, 100001, null, "exponential"], [0.8, 1]];
+  const pow = Math.pow;
+  let calls = 0, out;
+  Math.pow = (a, b) => { calls++; return pow(a, b); };
+  try { out = E.resugarBPGroups(items, "linear", items); } finally { Math.pow = pow; }
+  assert("il commit (resugarBPGroups) non costruisce i cicli oltre il tetto", calls < 100, `${calls} potenze`);
+  assert("…e il blocco torna com'era scritto", eq(out, items), JSON.stringify(out));
+}
+
 // Il verdetto sta in un handler `exit`, non in una riga in fondo al file:
 // cosi' una sezione appesa dopo continua a contare, invece di stampare FAIL
 // e uscire 0. Il vincolo e' verificato da test-suite-harness.js (#132).
