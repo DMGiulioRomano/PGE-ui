@@ -96,6 +96,7 @@ function shapeErrorText(e) {
     case "group.points":
       return "a BP group needs at least 2 points — a single point is written as a bare breakpoint [t, v]";
     case "compact.n_reps":
+      if (e.why === "reps-max") return `n_reps (3rd element of the compact block) can be at most ${window.PGEEnv.COMPACT_REPS_MAX} — got ${v}: check for an extra zero`;
       return `n_reps (3rd element of the compact block) must be an integer ≥ 1 — got ${v}${typeof e.value === "boolean" ? " (true is not 1)" : ""}`;
     case "compact.end_time":
       return e.why === "offset"

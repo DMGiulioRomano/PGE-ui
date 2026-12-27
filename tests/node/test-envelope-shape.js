@@ -227,6 +227,30 @@ assert("n_reps 0 e true restano `reps`: li' la frase e' «intero >= 1»",
 assert("il tetto prima di end_time, del pattern e della distribuzione, come nel motore",
   is([[[0, 0], [150, 1]], true, 100001, null, "bogus"], { where: "compact.n_reps", why: "reps-max" }));
 
+/* Le due frasi, eseguite: le funzioni sono senza JSX e si estraggono dal
+   sorgente. Se l'estrazione non trova niente e' un rosso, non un salto. */
+function phraseFn(file, name) {
+  const src = fs.readFileSync(path.join(__dirname, "../../src/components", file), "utf8");
+  const m = src.match(new RegExp(`\\nfunction ${name}\\(e\\) \\{[\\s\\S]*?\\n\\}\\n`));
+  assert(`${file}: ${name} si estrae dal sorgente`, !!m);
+  return m ? new Function("fmtShapeValue", `${m[0]}; return ${name};`)(String) : () => "";
+}
+const itText = phraseFn("EnvelopeEditor.jsx", "shapeErrorHint");
+const enText = phraseFn("YamlEditor.jsx", "shapeErrorText");
+{
+  const over = err([PAT, 1, 100001]);
+  const it = itText(over), en = enText(over);
+  for (const [label, msg] of [["italiano", it], ["inglese", en]])
+    assert(`${label}: n_reps, il massimo e il numero trovato, non «intero >= 1»`,
+      /n_reps/.test(msg) && /\b100000\b/.test(msg) && /\b100001\b/.test(msg) && !/≥ 1/.test(msg), msg);
+  assert("italiano: dice di controllare gli zeri", /zero di troppo/.test(it), it);
+  assert("inglese: dice di controllare gli zeri", /extra zero/.test(en), en);
+  const zero = err([PAT, 1, 0]);
+  assert("n_reps 0: le due frasi restano «intero ≥ 1»",
+    /intero ≥ 1/.test(itText(zero)) && /integer ≥ 1/.test(enText(zero)),
+    itText(zero) + " / " + enText(zero));
+}
+
 console.log("\n── gli altri guard del compatto ──");
 assert("n_reps 0 → compact.n_reps", is([PAT, 1, 0], { where: "compact.n_reps", value: 0 }));
 assert("n_reps negativo → compact.n_reps", is([PAT, 1, -3], { where: "compact.n_reps", value: -3 }));

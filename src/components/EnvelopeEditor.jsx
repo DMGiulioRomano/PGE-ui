@@ -142,6 +142,7 @@ function shapeErrorHint(e) {
     case "group.points":
       return "un BP group richiede almeno 2 punti (un punto isolato si scrive come breakpoint nudo)";
     case "compact.n_reps":
+      if (e.why === "reps-max") return `n_reps (terzo elemento del blocco compatto) puo' essere al massimo ${window.PGEEnv.COMPACT_REPS_MAX} — trovato ${v}: controlla che non ci sia uno zero di troppo`;
       return `n_reps (terzo elemento del blocco compatto) dev'essere un intero ≥ 1 — trovato ${v}${typeof e.value === "boolean" ? " (true non e' 1)" : ""}`;
     case "compact.end_time":
       return e.why === "offset"
