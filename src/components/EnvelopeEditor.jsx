@@ -212,7 +212,7 @@ function LoopBlockPanel({ block, interp, slotNote, onUpdate, onSetInterp, onDele
     onUpdate(nb);
   }
   function setN(v) {
-    put(2, Math.max(1, Math.min(64, Math.round(v))));
+    put(2, Math.max(1, Math.min(window.PGEEnv.COMPACT_REPS_MAX, Math.round(v))));
   }
   function setDistType(v) {
     if (v === "linear") put(4, "linear");else
@@ -256,7 +256,7 @@ function LoopBlockPanel({ block, interp, slotNote, onUpdate, onSetInterp, onDele
           <div className="ee-loop-stepper">
             <button onClick={() => setN(n - 1)} disabled={n <= 1}>−</button>
             <span className="mono">{n}</span>
-            <button onClick={() => setN(n + 1)}>+</button>
+            <button onClick={() => setN(n + 1)} disabled={n >= window.PGEEnv.COMPACT_REPS_MAX}>+</button>
           </div>
         </label>
 

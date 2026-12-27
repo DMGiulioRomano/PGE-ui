@@ -3427,6 +3427,28 @@ console.log("\n── n_reps oltre il tetto: niente cicli (#220) ──");
   assert("…e il blocco torna com'era scritto", eq(out, items), JSON.stringify(out));
 }
 
+/* Il campo n_reps del pannello del loop: minimo 1, massimo il tetto. Si
+   fermava a 64, e un blocco da 100 ripetizioni scritto a mano scendeva a 64
+   premendo «+». `setN` non ha JSX: si estrae e si esegue. */
+console.log("\n── il campo n_reps del pannello del loop (#220) ──");
+{
+  const src = SG.codeOf(path.join(__dirname, "../../src/components/EnvelopeEditor.jsx"));
+  const m = src.match(/function setN\(v\) \{[\s\S]*?\n  \}/);
+  assert("setN si estrae dal pannello", !!m);
+  const setN = (v) => {
+    let got = null;
+    if (m) new Function("put", `${m[0]}; return setN;`)((slot, n) => { got = [slot, n]; })(v);
+    return got;
+  };
+  assert("da 100 si sale a 101, non si scende a 64", eq(setN(101), [2, 101]), JSON.stringify(setN(101)));
+  assert("il massimo e' il tetto", eq(setN(100000), [2, 100000]) && eq(setN(100001), [2, 100000]),
+    JSON.stringify([setN(100000), setN(100001)]));
+  assert("il minimo resta 1", eq(setN(0), [2, 1]), JSON.stringify(setN(0)));
+  assert("«+» si spegne al tetto, come «−» a 1",
+    /setN\(n - 1\)\} disabled=\{n <= 1\}/.test(src) &&
+    /setN\(n \+ 1\)\} disabled=\{n >= window\.PGEEnv\.COMPACT_REPS_MAX\}/.test(src));
+}
+
 // Il verdetto sta in un handler `exit`, non in una riga in fondo al file:
 // cosi' una sezione appesa dopo continua a contare, invece di stampare FAIL
 // e uscire 0. Il vincolo e' verificato da test-suite-harness.js (#132).
