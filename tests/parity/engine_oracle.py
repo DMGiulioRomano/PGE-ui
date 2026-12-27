@@ -1261,6 +1261,15 @@ def _op_constants(args):
         out["envelope_interp_types"] = None
         out["envelope_interp_types_error"] = str(exc)
 
+    # Il tetto di n_reps nella forma compatta (PGE #324), ricopiato in
+    # `PGEEnv.COMPACT_REPS_MAX`.
+    try:
+        eb = ENGINE.module("pge.envelopes.envelope_builder")
+        out["compact_reps_max"] = eb.COMPACT_REPS_MAX
+    except (OracleError, AttributeError) as exc:
+        out["compact_reps_max"] = None
+        out["compact_reps_max_error"] = str(exc)
+
     try:
         td = ENGINE.module("pge.envelopes.time_distribution")
         out["time_distribution_names"] = td.TimeDistributionFactory.list_available()

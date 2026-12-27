@@ -1497,6 +1497,19 @@ Three things in it are easy to get wrong, and each has its case:
   mirror stays silent — the safe direction, like `power.exponent` in
   `timeDistError`. The parity asks it through `raw_json` (below).
 
+**`n_reps` has a ceiling, 100 000** (PGE #324, #220). The engine builds every
+breakpoint at load time and refuses a compact block past `COMPACT_REPS_MAX`,
+right after the `>= 1` guard. `PGEEnv.COMPACT_REPS_MAX` is the copy, required
+equal to the engine's by `test-envelope-shape-parity.js`; `envShapeError` says
+`compact.n_reps` with a `why` of its own (`reps-max`, not `reps`: the sentence
+is another one, the maximum and "check the zeros"). Past the ceiling **nobody
+builds the cycles**: `expandMixed` skips the block, as it does below 1, and
+`computeCycleDurations` returns no durations — the guard that also covers
+`_compactLastTime`, which `resugarBPGroups` calls at every commit and which on a
+non-linear distribution used to allocate them all. The loop panel's `n_reps`
+field stops there too (it stopped at an undeclared 64, so `+` on a hand-written
+100 went *down*). Tests go to 100 001 and never beyond.
+
 **The guards before the builder are mirrored too** (PGE #288, #212). They used
 to be a bare `KeyError`, `TypeError` and `ValueError` with no field, and were
 declared out of scope here; since PGE #288 `Envelope.__init__` and

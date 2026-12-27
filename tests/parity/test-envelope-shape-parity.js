@@ -70,6 +70,15 @@ const CORPUS = [
   // i guard che c'erano gia', come ValueError nudi
   ["n_reps 0", [PAT, 1, 0]],
   ["n_reps negativo", [PAT, 1, -3]],
+
+  // il tetto di PGE #324. Mai oltre 100001: riempirebbe la memoria
+  ["n_reps 100000", [PAT, 1, 100000]],
+  ["n_reps 100001", [PAT, 1, 100001]],
+  ["n_reps 100001 in lista", [[0, 0], [PAT, 1, 100001]]],
+  ["n_reps 100001 in un dict", { type: "cubic", points: [[PAT, 1, 100001]] }],
+  ["n_reps 100001 prima di end_time", [PAT, true, 100001]],
+  ["slot interp ignoto prima di n_reps 100001", [PAT, 1, 100001, "cubicc"]],
+
   ["end_time 0", [PAT, 0, 2]],
   ["end_time prima del breakpoint precedente", [[0, 0], [0.5, 1], [PAT, 0.5, 2]]],
   ["pattern vuoto", [[], 1, 2]],
@@ -175,6 +184,15 @@ parity({
         assert("INTERP_TYPES === EnvelopeBuilder.VALID_INTERP_TYPES, in ordine",
           JSON.stringify(E.INTERP_TYPES) === JSON.stringify(c.envelope_interp_types),
           `ui=${JSON.stringify(E.INTERP_TYPES)} motore=${JSON.stringify(c.envelope_interp_types)} ${c.envelope_interp_types_error || ""}`);
+      },
+    },
+    {
+      label: "il tetto di n_reps e' quello del builder (PGE #324)",
+      run: async (ask, assert) => {
+        const c = (await ask("constants", {})).value;
+        assert("COMPACT_REPS_MAX === envelope_builder.COMPACT_REPS_MAX",
+          Number.isInteger(c.compact_reps_max) && E.COMPACT_REPS_MAX === c.compact_reps_max,
+          `ui=${E.COMPACT_REPS_MAX} motore=${c.compact_reps_max} ${c.compact_reps_max_error || ""}`);
       },
     },
     {

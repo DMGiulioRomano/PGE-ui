@@ -204,6 +204,53 @@ assert("y booleana nel pattern → compact.pattern, punto non piatto",
   is([[[0, true], [100, 1]], 1, 2], { where: "compact.pattern", why: "point", point: 0 }),
   show(err([[[0, true], [100, 1]], 1, 2])));
 
+/* PGE #324: n_reps ha un tetto. Il motore costruisce tutti i breakpoint al
+   caricamento, e oltre COMPACT_REPS_MAX si ferma. Il `why` e' un altro da
+   `reps` perche' la frase e' un'altra: il numero E' un intero >= 1, e' troppo
+   grande. Mai un valore oltre 100001 qui: basta il primo fuori dal tetto. */
+console.log("\n── il tetto di n_reps (PGE #324, #220) ──");
+assert("il tetto e' pubblicato da PGEEnv (lo confronta la parita')",
+  E.COMPACT_REPS_MAX === 100000, show(E.COMPACT_REPS_MAX));
+assert("n_reps 100000: valido, nudo, in lista e nel dict",
+  err([PAT, 1, 100000]) === null && err([[PAT, 1, 100000]]) === null &&
+  err({ type: "cubic", points: [[PAT, 1, 100000]] }) === null, show(err([PAT, 1, 100000])));
+assert("n_reps 100001 → compact.n_reps, col suo why",
+  is([PAT, 1, 100001], { where: "compact.n_reps", why: "reps-max", value: 100001, index: null }),
+  show(err([PAT, 1, 100001])));
+assert("…in lista, con l'indice",
+  is([[0, 0], [PAT, 1, 100001]], { where: "compact.n_reps", why: "reps-max", index: 1 }),
+  show(err([[0, 0], [PAT, 1, 100001]])));
+assert("…e nel dict",
+  is({ type: "cubic", points: [[PAT, 1, 100001]] }, { where: "compact.n_reps", why: "reps-max" }));
+assert("n_reps 0 e true restano `reps`: li' la frase e' «intero >= 1»",
+  is([PAT, 1, 0], { why: "reps" }) && is([PAT, 1, true], { why: "reps" }));
+assert("il tetto prima di end_time, del pattern e della distribuzione, come nel motore",
+  is([[[0, 0], [150, 1]], true, 100001, null, "bogus"], { where: "compact.n_reps", why: "reps-max" }));
+
+/* Le due frasi, eseguite: le funzioni sono senza JSX e si estraggono dal
+   sorgente. Se l'estrazione non trova niente e' un rosso, non un salto. */
+function phraseFn(file, name) {
+  const src = fs.readFileSync(path.join(__dirname, "../../src/components", file), "utf8");
+  const m = src.match(new RegExp(`\\nfunction ${name}\\(e\\) \\{[\\s\\S]*?\\n\\}\\n`));
+  assert(`${file}: ${name} si estrae dal sorgente`, !!m);
+  return m ? new Function("fmtShapeValue", `${m[0]}; return ${name};`)(String) : () => "";
+}
+const itText = phraseFn("EnvelopeEditor.jsx", "shapeErrorHint");
+const enText = phraseFn("YamlEditor.jsx", "shapeErrorText");
+{
+  const over = err([PAT, 1, 100001]);
+  const it = itText(over), en = enText(over);
+  for (const [label, msg] of [["italiano", it], ["inglese", en]])
+    assert(`${label}: n_reps, il massimo e il numero trovato, non «intero >= 1»`,
+      /n_reps/.test(msg) && /\b100000\b/.test(msg) && /\b100001\b/.test(msg) && !/≥ 1/.test(msg), msg);
+  assert("italiano: dice di controllare gli zeri", /zero di troppo/.test(it), it);
+  assert("inglese: dice di controllare gli zeri", /extra zero/.test(en), en);
+  const zero = err([PAT, 1, 0]);
+  assert("n_reps 0: le due frasi restano «intero ≥ 1»",
+    /intero ≥ 1/.test(itText(zero)) && /integer ≥ 1/.test(enText(zero)),
+    itText(zero) + " / " + enText(zero));
+}
+
 console.log("\n── gli altri guard del compatto ──");
 assert("n_reps 0 → compact.n_reps", is([PAT, 1, 0], { where: "compact.n_reps", value: 0 }));
 assert("n_reps negativo → compact.n_reps", is([PAT, 1, -3], { where: "compact.n_reps", value: -3 }));

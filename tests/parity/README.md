@@ -150,8 +150,8 @@ distinguerle, ogni run stampa il commit del motore contro cui ha confrontato, e
 lo ripete nel riepilogo. Confrontalo con quello qui sotto.
 
 **Commit del motore contro cui i patti sono verificati:**
-`1188dbcd4d475191559303bdb77cb012d85e7567`
-(«Merge pull request #299 from DMGiulioRomano/claude/determined-allen-rcmt22»)
+`9be719da50c32fff02f98bff1ad879bb5b6031ae`
+(«Merge pull request #325 from DMGiulioRomano/fix/324-tetto-n-reps»)
 
 Questa riga **non è più solo una nota**: `test-fingerprint-parity.js` pretende
 che lo SHA scritto qui sia un antenato del commit contro cui il run ha davvero
@@ -186,7 +186,11 @@ merge di PGE #293) e il commit qui sopra sono entrati i guard col campo prima
 del builder (PGE #288, fusa con PGE #299): `envelope.points`, `envelope.type`,
 `envelope.compact.interp`, che `envShapeError` rispecchia da #212. Su un motore
 senza quel commit quei corpi sono KeyError, TypeError e ValueError nudi, e
-`test-envelope-shape-parity.js` è rossa sul campo che manca.
+`test-envelope-shape-parity.js` è rossa sul campo che manca. Fra `1188dbc` (il
+merge di PGE #299) e il commit qui sopra è entrato il tetto di `n_reps` nella
+forma compatta (`COMPACT_REPS_MAX`, PGE #324, fusa con PGE #325), che
+`envShapeError` rispecchia da #220: su un motore senza quel commit la stessa
+suite è rossa sulla costante e sui corpi a 100 001.
 
 Se il commit del run è più recente e la parità è caduta, il sospetto principale
 è una modifica del motore: guarda il suo CHANGELOG fra quel commit e quello del
