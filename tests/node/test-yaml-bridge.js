@@ -1553,7 +1553,7 @@ assert("#42 presentation helpers loaded",
     a6.byPath.get("pan") && a6.byPath.get("pan").kind === "warn", JSON.stringify([...a6.byPath]));
   // Le y del pattern di un blocco, lette senza espanderlo: prima il controllo
   // confrontava l'end_time del blocco (il suo `[1]`).
-  const sPanLoop = streamOf(topLevelYaml(["pan: [[0, 0], [[[0, 0], [100, 5000]], 4, 1000000]]"]));
+  const sPanLoop = streamOf(topLevelYaml(["pan: [[0, 0], [[[0, 0], [100, 5000]], 4, 100000]]"]));
   const a7 = computeAnnotations(sPanLoop, { name: "test.wav", duration: 5 });
   assert("#189 …e nel pattern di un blocco compatto, senza espanderne i cicli",
     a7.byPath.get("pan") && a7.byPath.get("pan").kind === "warn", JSON.stringify([...a7.byPath]));

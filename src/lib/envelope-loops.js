@@ -25,7 +25,7 @@
  *   - compact:     [pattern, end_time, n_reps, interp?, dist?]
  *                  pattern: [[xPct, y], …]   xPct ∈ [0,100]
  *                  end_time: tempo ASSOLUTO finale (non durata)
- *                  n_reps:  intero ≥ 1
+ *                  n_reps:  intero da 1 a 100 000 (COMPACT_REPS_MAX)
  *                  interp:  'linear' | 'cubic' | 'step'
  *                  dist:    'linear' | 'exponential' | 'logarithmic' |
  *                           'geometric' | 'power'
@@ -33,6 +33,13 @@
  */
 (function () {
   const DISCONTINUITY_OFFSET = 1e-6;
+
+  /* Le ripetizioni piu' numerose che un blocco compatto puo' chiedere: copia
+     di `COMPACT_REPS_MAX` del motore (envelope_builder.py, PGE #324), che la
+     parita' pretende uguale. Il motore costruisce tutti i breakpoint al
+     caricamento e oltre il tetto si ferma; qui oltre il tetto il blocco si
+     segnala. */
+  const COMPACT_REPS_MAX = 100000;
 
   function isBreakpoint(item) {
     return Array.isArray(item) &&
@@ -874,7 +881,7 @@
        · altrimenti la lista, elemento per elemento: un dict `{t, v, type?}`
          diventa `[t, v, type?]`, poi compatto → gruppo → 3-tuple → `[t, v]`,
          e ogni altra cosa e' un elemento non riconosciuto;
-       · dentro il compatto: n_reps, end_time (tipo, poi oltre l'inizio),
+       · dentro il compatto: n_reps (intero >= 1, poi il tetto), end_time (tipo, poi oltre l'inizio),
          pattern vuoto, i punti uno a uno (piatti, x in [0, 100], x non
          decrescente — una x ripetuta e' la discontinuita' e va bene), infine
          la distribuzione (timeDistError, overflow compreso).
@@ -899,8 +906,8 @@
 
      Ritorna null, oppure { where, why, value, index, point?, start?, dist? }:
        where  la sotto-posizione (sopra)
-       why    "element" | "interp" | "arity" | "reps" | "type" | "offset" |
-              "empty" | "point" | "range" | "order" | il `kind` di timeDistError
+       why    "element" | "interp" | "arity" | "reps" | "reps-max" | "type" |
+              "offset" | "empty" | "point" | "range" | "order" | il `kind` di timeDistError
        value  il valore colpevole come scritto (l'elemento, la x, n_reps, …)
        index  la posizione dell'elemento nella lista; null nella forma diretta
        point  l'indice del punto dentro il pattern
@@ -954,6 +961,8 @@
     const [pattern, end, nReps] = c;
     if (!_isNum(nReps) || nReps < 1)
       return { where: "compact.n_reps", why: "reps", value: nReps };
+    if (nReps > COMPACT_REPS_MAX)
+      return { where: "compact.n_reps", why: "reps-max", value: nReps };
     if (!_isNum(end) || !isFinite(end))
       return { where: "compact.end_time", why: "type", value: end };
     if (end <= start)
@@ -1912,7 +1921,7 @@
   }
 
   window.PGEEnv = {
-    DISCONTINUITY_OFFSET,
+    DISCONTINUITY_OFFSET, COMPACT_REPS_MAX,
     isBreakpoint, isDictBreakpoint, isCompactBlock, isBareEnv, envHasLoop,
     bpAt, bpAtX, bpMake,
     wouldEmptyEnv,
